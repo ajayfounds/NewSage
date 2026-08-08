@@ -49,6 +49,26 @@ import {
   Monitor,
   ShieldCheck,
   Receipt,
+  ScanLine,
+  QrCode,
+  ArrowRight,
+  ArrowUpRight,
+  Pencil,
+  SlidersHorizontal,
+  TrendingDown,
+  X,
+  ChevronDown,
+  Banknote,
+  Users,
+  Sparkles,
+  Film,
+  ShoppingBag,
+  Repeat,
+  Info,
+  Search,
+  Heart,
+  Star,
+  Medal,
 } from "lucide-react";
 
 export type IconKey =
@@ -58,7 +78,10 @@ export type IconKey =
   | "shield" | "trending-up" | "home" | "accounts" | "insights" | "profile"
   | "send" | "request" | "pay" | "topup" | "arrow-left" | "check" | "lock" | "fingerprint" | "copy"
   | "snowflake" | "chevron-right" | "eye" | "zap" | "logout" | "bell" | "globe" | "palette" | "help" | "mail" | "file"
-  | "smartphone" | "monitor" | "shield-check" | "receipt";
+  | "smartphone" | "monitor" | "shield-check" | "receipt"
+  | "scan" | "qr" | "arrow-right" | "arrow-up-right" | "edit" | "sliders"
+  | "trending-down" | "close" | "chevron-down" | "cash" | "users" | "sparkles"
+  | "film" | "bag" | "repeat" | "info" | "search" | "heart" | "star" | "medal";
 
 const MAP: Record<IconKey, React.ComponentType<{ size?: number; className?: string; strokeWidth?: number }>> = {
   coffee: Coffee,
@@ -113,6 +136,26 @@ const MAP: Record<IconKey, React.ComponentType<{ size?: number; className?: stri
   monitor: Monitor,
   "shield-check": ShieldCheck,
   receipt: Receipt,
+  scan: ScanLine,
+  qr: QrCode,
+  "arrow-right": ArrowRight,
+  "arrow-up-right": ArrowUpRight,
+  edit: Pencil,
+  sliders: SlidersHorizontal,
+  "trending-down": TrendingDown,
+  close: X,
+  "chevron-down": ChevronDown,
+  cash: Banknote,
+  users: Users,
+  sparkles: Sparkles,
+  film: Film,
+  bag: ShoppingBag,
+  repeat: Repeat,
+  info: Info,
+  search: Search,
+  heart: Heart,
+  star: Star,
+  medal: Medal,
 };
 
 export function Icon({ name, size = 16, className, strokeWidth = 1.5 }: { name: IconKey; size?: number; className?: string; strokeWidth?: number }) {

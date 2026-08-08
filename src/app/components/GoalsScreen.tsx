@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { Icon, IconKey } from "./icons";
 import BottomTabBar, { TabKey } from "./BottomTabBar";
+import { Screen, ScreenBody, ScreenHeader, StatDisplay, SectionTitle, Rule, Meter, Sheet, Field, Button, PillButton, Tag, inr } from "./ui/primitives";
 
 export type Goal = {
   id: string;
@@ -11,252 +12,179 @@ export type Goal = {
   saved: number;
   monthly: number;
   byDate: string;
-  accent: "green" | "gold" | "blue";
 };
 
-const GOAL_ICONS: IconKey[] = ["plane", "alert", "laptop", "target", "wallet", "cart"];
-
-const ACCENT = {
-  green: { text: "text-[#0E6E63]", bg: "bg-[#D6EDE9]", border: "border-[#0E6E63]/[0.22]", barFrom: "from-[#0E6E63]", barTo: "to-[#3FAE9F]" },
-  gold:  { text: "text-[#C68A2E]", bg: "bg-[#FBF1E0]", border: "border-[#C68A2E]/[0.22]", barFrom: "from-[#C68A2E]", barTo: "to-[#C68A2E]" },
-  blue:  { text: "text-[#2C6FB5]", bg: "bg-[#FFFFFF]", border: "border-[#2C6FB5]/[0.22]", barFrom: "from-[#2C6FB5]", barTo: "to-[#2C6FB5]" },
-};
-
-const ACCENT_CYCLE: Goal["accent"][] = ["green", "gold", "blue"];
+const GOAL_ICONS: IconKey[] = ["plane", "shield", "laptop", "target", "car", "bag"];
 
 const DEFAULT_GOALS: Goal[] = [
-  { id: "g1", icon: "plane",  name: "Europe Trip",     target: 60000,  saved: 37200, monthly: 5000, byDate: "Dec 2025", accent: "green" },
-  { id: "g2", icon: "alert",  name: "Emergency Fund",  target: 100000, saved: 35000, monthly: 3500, byDate: "Jun 2025", accent: "gold"  },
-  { id: "g3", icon: "laptop", name: "MacBook Pro",     target: 125000, saved: 25000, monthly: 2000, byDate: "Sep 2025", accent: "blue"  },
+  { id: "g1", icon: "plane", name: "Europe Trip", target: 60000, saved: 37200, monthly: 5000, byDate: "Dec 2025" },
+  { id: "g2", icon: "shield", name: "Emergency Fund", target: 100000, saved: 35000, monthly: 3500, byDate: "Jun 2025" },
+  { id: "g3", icon: "laptop", name: "MacBook Pro", target: 125000, saved: 25000, monthly: 2000, byDate: "Sep 2025" },
 ];
-
-const fmt = (n: number) => "₹" + n.toLocaleString("en-IN");
 
 const monthsLeft = (g: Goal) => {
   const remaining = Math.max(0, g.target - g.saved);
-  if (g.monthly <= 0) return "—";
+  if (g.monthly <= 0) return "No monthly plan";
   const m = Math.ceil(remaining / g.monthly);
-  return `${m} month${m === 1 ? "" : "s"} left`;
+  return `${m} month${m === 1 ? "" : "s"} to go`;
 };
 
-type Props = { onNavigate?: (tab: TabKey) => void };
+type Props = { onNavigate?: (tab: TabKey) => void; onBack?: () => void };
 
-export default function GoalsScreen({ onNavigate }: Props = {}) {
+export default function GoalsScreen({ onNavigate, onBack }: Props = {}) {
   const [goals, setGoals] = useState<Goal[]>(DEFAULT_GOALS);
-  const [openId, setOpenId] = useState<string | null>(null);
-  const [adding, setAdding] = useState(false);
-  const [draft, setDraft] = useState<{ name: string; target: string; monthly: string; icon: IconKey; byDate: string }>({ name: "", target: "", monthly: "", icon: "target", byDate: "" });
+  const [sheet, setSheet] = useState<null | { mode: "add" } | { mode: "contribute"; goal: Goal }>(null);
+  const [draft, setDraft] = useState({ name: "", target: "", monthly: "", icon: "target" as IconKey });
+  const [amount, setAmount] = useState("");
 
-  const onTrack = useMemo(
-    () => goals.filter((g) => g.saved / g.target >= 0.3).length >= Math.ceil(goals.length / 2),
-    [goals],
-  );
-
-  const contribute = (id: string, amount: number) => {
-    setGoals((gs) =>
-      gs.map((g) => {
-        if (g.id !== id) return g;
-        const next = Math.min(g.target, g.saved + amount);
-        if (next >= g.target && g.saved < g.target) toast.success(`${g.name} complete!`);
-        else toast(`${fmt(amount)} added to ${g.name}`);
-        return { ...g, saved: next };
-      }),
-    );
-  };
-
-  const remove = (id: string) => {
-    const g = goals.find((x) => x.id === id);
-    setGoals((gs) => gs.filter((x) => x.id !== id));
-    setOpenId(null);
-    if (g) toast(`Deleted "${g.name}"`);
-  };
-
-  const rename = (id: string) => {
-    const cur = goals.find((g) => g.id === id);
-    if (!cur) return;
-    const name = window.prompt("Rename goal", cur.name);
-    if (!name) return;
-    setGoals((gs) => gs.map((g) => (g.id === id ? { ...g, name } : g)));
-    toast.success("Goal renamed");
-  };
+  const totals = useMemo(() => {
+    const saved = goals.reduce((s, g) => s + g.saved, 0);
+    const target = goals.reduce((s, g) => s + g.target, 0);
+    return { saved, target, pct: target ? Math.round((saved / target) * 100) : 0 };
+  }, [goals]);
 
   const addGoal = () => {
     const target = Number(draft.target);
-    const monthly = Number(draft.monthly);
-    if (!draft.name.trim() || !target) {
-      toast.error("Name and target required");
-      return;
-    }
-    const accent = ACCENT_CYCLE[goals.length % ACCENT_CYCLE.length];
+    if (!draft.name.trim() || !target) return toast.error("Name and target are required");
     setGoals((gs) => [
       ...gs,
-      {
-        id: `g${Date.now()}`,
-        icon: draft.icon,
-        name: draft.name.trim(),
-        target,
-        saved: 0,
-        monthly: monthly || 0,
-        byDate: draft.byDate || "—",
-        accent,
-      },
+      { id: `g${Date.now()}`, icon: draft.icon, name: draft.name.trim(), target, saved: 0, monthly: Number(draft.monthly) || 0, byDate: "—" },
     ]);
-    setDraft({ name: "", target: "", monthly: "", icon: "target", byDate: "" });
-    setAdding(false);
-    toast.success(`"${draft.name}" added`);
+    setDraft({ name: "", target: "", monthly: "", icon: "target" });
+    setSheet(null);
+    toast.success("Goal created");
+  };
+
+  const contribute = (goal: Goal) => {
+    const n = Number(amount);
+    if (!n || n <= 0) return toast.error("Enter an amount");
+    setGoals((gs) => gs.map((g) => (g.id === goal.id ? { ...g, saved: Math.min(g.target, g.saved + n) } : g)));
+    setAmount("");
+    setSheet(null);
+    toast.success(`${inr(n)} added to ${goal.name}`);
   };
 
   return (
-    <div className="relative size-full bg-[#F5F8FA] overflow-hidden">
-      {/* Status bar spacer */}
-      <div className="h-[44px]" />
+    <Screen tabBar={<BottomTabBar active="insights" onNavigate={(k) => onNavigate?.(k)} onScan={() => toast("Scan & Pay")} />}>
+      <ScreenHeader title="Goals" onBack={onBack} />
 
-      <div className="px-6 pt-2">
-        <p className="text-[#0B1F33] text-[24px]" style={{ fontFamily: "var(--font-sans)", fontWeight: 700, letterSpacing: "-0.01em" }}>
-          Your Goals
-        </p>
-        <p className="text-[#65717E] text-[13px] mt-1">
-          {goals.length} active · {onTrack ? "on track overall" : "needs attention"}
-        </p>
-      </div>
-
-      <div className="px-5 pt-4 pb-[100px] space-y-4 overflow-y-auto h-[calc(100%-90px-80px)]">
-        {goals.map((g) => {
-          const pct = Math.min(100, Math.round((g.saved / g.target) * 100));
-          const a = ACCENT[g.accent];
-          const open = openId === g.id;
-          return (
-            <div key={g.id} className={`rounded-[14px] border ${a.border} ${a.bg} p-4`}>
-              <button onClick={() => setOpenId(open ? null : g.id)} className="w-full text-left">
-                <div className="flex items-start gap-3">
-                  <div className={`size-8 rounded-full ${a.bg} border ${a.border} flex items-center justify-center ${a.text}`}>
-                    <Icon name={g.icon} size={16} />
-                  </div>
-                  <div className="flex-1">
-                    <p className="text-[#0B1F33] text-[13px]">{g.name}</p>
-                    <p className="text-[#65717E] text-[9px] mt-1">By {g.byDate}</p>
-                  </div>
-                  <p className={`${a.text} text-[22px]`} style={{ fontFamily: "var(--font-sans)", fontWeight: 700, letterSpacing: "-0.01em" }}>{pct}%</p>
-                </div>
-
-                <p className={`${a.text} text-[18px] mt-3`} style={{ fontFamily: "var(--font-sans)", fontWeight: 700, letterSpacing: "-0.01em" }}>{fmt(g.saved)}</p>
-                <p className="text-[#65717E] text-[9px]">of {fmt(g.target)}</p>
-
-                <div className="mt-3 h-[5px] rounded-full bg-[#F5F8FA] overflow-hidden">
-                  <div
-                    className={`h-full bg-gradient-to-r ${a.barFrom} ${a.barTo} transition-all`}
-                    style={{ width: `${pct}%` }}
-                  />
-                </div>
-
-                <div className="flex justify-between mt-2">
-                  <p className="text-[#65717E] text-[9px]">Saving {fmt(g.monthly)}/mo</p>
-                  <p className="text-[#65717E] text-[9px]">{monthsLeft(g)}</p>
-                </div>
-              </button>
-
-              {open && (
-                <div className="mt-3 pt-3 border-t border-white/5 grid grid-cols-2 gap-2">
-                  <button
-                    onClick={() => contribute(g.id, 500)}
-                    className={`text-[13px] py-2 rounded-full border ${a.border} ${a.text}`}
-                  >
-                    + ₹500
-                  </button>
-                  <button
-                    onClick={() => contribute(g.id, g.monthly)}
-                    className={`text-[13px] py-2 rounded-full border ${a.border} ${a.text}`}
-                  >
-                    + {fmt(g.monthly)}
-                  </button>
-                  <button
-                    onClick={() => rename(g.id)}
-                    className="text-[13px] py-2 rounded-full border border-[#E5EAEE] text-[#65717E]"
-                  >
-                    Rename
-                  </button>
-                  <button
-                    onClick={() => remove(g.id)}
-                    className="text-[13px] py-2 rounded-full border border-[#C24A3C]/30 text-[#C24A3C]"
-                  >
-                    Delete
-                  </button>
-                </div>
-              )}
-            </div>
-          );
-        })}
-
-        {!adding ? (
-          <button
-            onClick={() => setAdding(true)}
-            className="w-full rounded-[14px] border border-dashed border-[#0E6E63]/[0.22] py-4 text-[#65717E] text-[13px]"
-          >
-            + Add a new goal
-          </button>
-        ) : (
-          <div className="rounded-[14px] border border-[#0E6E63]/[0.22] bg-[#FFFFFF] p-4 space-y-2">
-            <div className="flex gap-2 flex-wrap">
-              {GOAL_ICONS.map((k) => {
-                const sel = draft.icon === k;
-                return (
-                  <button
-                    key={k}
-                    onClick={() => setDraft({ ...draft, icon: k })}
-                    className={`size-9 rounded-full flex items-center justify-center border ${
-                      sel ? "border-[#0E6E63] text-[#0E6E63] bg-[#D6EDE9]" : "border-[#E5EAEE] text-[#65717E]"
-                    }`}
-                  >
-                    <Icon name={k} size={16} />
-                  </button>
-                );
-              })}
-            </div>
-            <input
-              value={draft.name}
-              onChange={(e) => setDraft({ ...draft, name: e.target.value })}
-              placeholder="Goal name"
-              className="w-full bg-[#F5F8FA] rounded px-3 py-2 text-[13px] text-[#0B1F33] border border-[#E5EAEE] placeholder:text-[#65717E]"
-            />
-            <input
-              value={draft.target}
-              onChange={(e) => setDraft({ ...draft, target: e.target.value })}
-              placeholder="Target (₹)"
-              inputMode="numeric"
-              className="w-full bg-[#F5F8FA] rounded px-3 py-2 text-[13px] text-[#0B1F33] border border-[#E5EAEE] placeholder:text-[#65717E]"
-            />
-            <input
-              value={draft.monthly}
-              onChange={(e) => setDraft({ ...draft, monthly: e.target.value })}
-              placeholder="Monthly saving (₹)"
-              inputMode="numeric"
-              className="w-full bg-[#F5F8FA] rounded px-3 py-2 text-[13px] text-[#0B1F33] border border-[#E5EAEE] placeholder:text-[#65717E]"
-            />
-            <input
-              value={draft.byDate}
-              onChange={(e) => setDraft({ ...draft, byDate: e.target.value })}
-              placeholder="By when (e.g. Dec 2026)"
-              className="w-full bg-[#F5F8FA] rounded px-3 py-2 text-[13px] text-[#0B1F33] border border-[#E5EAEE] placeholder:text-[#65717E]"
-            />
-            <div className="flex gap-2 pt-1">
-              <button
-                onClick={() => setAdding(false)}
-                className="flex-1 py-2 rounded-full border border-[#E5EAEE] text-[13px] text-[#65717E]"
-              >
-                Cancel
-              </button>
-              <button
-                onClick={addGoal}
-                className="flex-1 py-2 rounded-full bg-[#0E6E63] text-[13px] text-white"
-              >
-                Add goal
-              </button>
-            </div>
+      <ScreenBody>
+        <div className="pt-4 pb-7">
+          <StatDisplay
+            value={inr(totals.saved)}
+            label="Saved so far"
+            ornaments={false}
+            caption={`${totals.pct}% of ${inr(totals.target)} across ${goals.length} goals`}
+          />
+          <div className="mt-5 mx-auto" style={{ maxWidth: 240 }}>
+            <Meter value={totals.pct} tone="ink" />
           </div>
-        )}
-      </div>
+        </div>
 
-      <BottomTabBar onNavigate={(k) => onNavigate?.(k)} />
-    </div>
+        <Rule className="mb-7" />
+
+        <SectionTitle className="mb-4">Your goals</SectionTitle>
+
+        <div className="space-y-7">
+          {goals.map((g) => {
+            const pct = Math.min(100, Math.round((g.saved / g.target) * 100));
+            const done = pct >= 100;
+            return (
+              <div key={g.id}>
+                <div className="flex items-center gap-3 mb-2">
+                  <Icon name={g.icon} size={18} strokeWidth={1.8} />
+                  <span
+                    className="flex-1 min-w-0 truncate"
+                    style={{ fontSize: "var(--text-title-md)", lineHeight: "var(--lh-title-md)", fontWeight: 600 }}
+                  >
+                    {g.name}
+                  </span>
+                  {done && <Tag tone="credit">Complete</Tag>}
+                </div>
+
+                <div className="flex items-baseline justify-between gap-3 mb-2">
+                  <span className="tnum" style={{ fontSize: "var(--text-body-md)", color: "var(--body)" }}>
+                    {inr(g.saved)} of {inr(g.target)}
+                  </span>
+                  <span className="shrink-0" style={{ fontSize: "var(--text-body-sm)", color: "var(--muted)" }}>
+                    {monthsLeft(g)}
+                  </span>
+                </div>
+
+                <Meter value={pct} tone="ink" />
+
+                <div className="mt-3">
+                  <PillButton
+                    tone="outline"
+                    icon="plus"
+                    onClick={() => { setAmount(String(g.monthly || 500)); setSheet({ mode: "contribute", goal: g }); }}
+                  >
+                    Add money
+                  </PillButton>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+
+        <Rule className="my-7" />
+
+        <Button variant="secondary" icon="plus" onClick={() => setSheet({ mode: "add" })}>
+          New goal
+        </Button>
+      </ScreenBody>
+
+      <Sheet open={sheet?.mode === "add"} onClose={() => setSheet(null)} title="New goal">
+        <div className="flex gap-2 flex-wrap mb-6">
+          {GOAL_ICONS.map((k) => {
+            const sel = draft.icon === k;
+            return (
+              <button
+                key={k}
+                onClick={() => setDraft({ ...draft, icon: k })}
+                aria-label={`Icon ${k}`}
+                className="flex items-center justify-center transition-colors"
+                style={{
+                  width: 48,
+                  height: 48,
+                  borderRadius: "var(--rounded-full)",
+                  border: `1px solid ${sel ? "var(--ink)" : "var(--hairline)"}`,
+                  background: sel ? "var(--ink)" : "var(--canvas)",
+                  color: sel ? "var(--canvas)" : "var(--ink)",
+                }}
+              >
+                <Icon name={k} size={19} strokeWidth={1.8} />
+              </button>
+            );
+          })}
+        </div>
+        <div className="space-y-4">
+          <Field label="Goal name" value={draft.name} onChange={(v) => setDraft({ ...draft, name: v })} placeholder="Europe trip" />
+          <Field label="Target" value={draft.target} onChange={(v) => setDraft({ ...draft, target: v })} numeric prefix="₹" placeholder="60,000" />
+          <Field label="Save each month" value={draft.monthly} onChange={(v) => setDraft({ ...draft, monthly: v })} numeric prefix="₹" placeholder="5,000" />
+        </div>
+        <div className="mt-6">
+          <Button onClick={addGoal}>Create goal</Button>
+        </div>
+      </Sheet>
+
+      <Sheet
+        open={sheet?.mode === "contribute"}
+        onClose={() => setSheet(null)}
+        title={sheet?.mode === "contribute" ? sheet.goal.name : ""}
+      >
+        <Field label="Amount" value={amount} onChange={setAmount} numeric prefix="₹" placeholder="500" />
+        <div className="flex gap-2 mt-4">
+          {[500, 1000, 2500].map((v) => (
+            <PillButton key={v} tone="outline" onClick={() => setAmount(String(v))}>
+              {inr(v)}
+            </PillButton>
+          ))}
+        </div>
+        <div className="mt-6">
+          <Button onClick={() => sheet?.mode === "contribute" && contribute(sheet.goal)}>Add money</Button>
+        </div>
+      </Sheet>
+    </Screen>
   );
 }

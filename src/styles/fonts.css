@@ -1,1 +1,6 @@
-@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600;700&display=swap');
+/* Revolut ships Aeonik Pro (display) + Inter (body). Aeonik isn't
+   web-licensable; the DESIGN.md names Inter Display / General Sans / Söhne
+   as substitutes. Inter Tight is the closest free match to Aeonik's tight
+   display character — used for all display sizes with negative tracking.
+   Inter (400/600) carries body, labels, captions per spec. */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Inter+Tight:wght@500;600;700&display=swap');

@@ -1,544 +1,321 @@
 import { useState } from "react";
-import { Icon } from "./icons";
 import { toast } from "sonner";
+import { Icon } from "./icons";
 import SuccessScreen from "./SuccessScreen";
 import type { TransactionDetail } from "./TransactionDetailScreen";
+import { Screen, ScreenBody, ScreenHeader, Button, PillButton, Avatar, Card, Row, Rule, SectionTitle, Field, inr } from "./ui/primitives";
 
-type Payee = {
-  id: string;
-  name: string;
-  initials: string;
-  handle: string;
-  type: "upi" | "account";
-};
+type Payee = { id: string; name: string; initials: string; handle: string };
 
 const SAVED_PAYEES: Payee[] = [
-  { id: "p1", name: "Priya Sharma", initials: "PS", handle: "•••• 4921", type: "account" },
-  { id: "p2", name: "Rajesh Kumar", initials: "RK", handle: "rajesh@okaxis", type: "upi" },
-  { id: "p3", name: "Anita Verma", initials: "AV", handle: "•••• 7834", type: "account" },
+  { id: "p2", name: "Rajesh Kumar", initials: "RK", handle: "rajesh@okaxis" },
+  { id: "p3", name: "Anita Verma", initials: "AV", handle: "•••• 7834" },
+  { id: "p4", name: "Mom", initials: "M", handle: "9876•••••@ybl" },
 ];
 
-type Props = {
+const QUICK = [500, 1000, 2000, 5000];
+const SOURCE = { label: "HDFC Savings •••• 4921", balance: 241860 };
+
+type Step = "payee" | "amount" | "review" | "auth" | "success";
+
+export default function SendMoneyScreen({
+  onBack,
+  onViewReceipt,
+}: {
   onBack: () => void;
   onViewReceipt?: (tx: TransactionDetail) => void;
-};
-
-export default function SendMoneyScreen({ onBack, onViewReceipt }: Props) {
-  const [step, setStep] = useState<1 | 2 | 3 | "success">(1);
-  const [selectedPayee, setSelectedPayee] = useState<Payee | null>(null);
+}) {
+  const [step, setStep] = useState<Step>("payee");
+  const [payee, setPayee] = useState<Payee | null>(null);
   const [amount, setAmount] = useState("");
   const [note, setNote] = useState("");
-  const [authMethod, setAuthMethod] = useState<"biometric" | "pin">("biometric");
   const [pin, setPin] = useState("");
+  const [usePin, setUsePin] = useState(false);
 
-  const sourceAccount = "HDFC Savings •••• 4921";
-  const sourceBalance = 241860;
-  const fee = 0;
+  const amt = parseFloat(amount) || 0;
+  const reference = `TXN${Math.random().toString(36).slice(2, 11).toUpperCase()}`;
 
-  const handleReview = () => {
-    if (!selectedPayee) {
-      toast.error("Please select a recipient");
-      return;
-    }
-    const amt = parseFloat(amount);
-    if (!amt || amt <= 0) {
-      toast.error("Please enter a valid amount");
-      return;
-    }
-    if (amt > sourceBalance) {
-      toast.error("Insufficient balance");
-      return;
-    }
-    setStep(2);
+  const toReview = () => {
+    if (amt <= 0) return toast.error("Enter an amount");
+    if (amt > SOURCE.balance) return toast.error("Not enough balance");
+    setStep("review");
   };
 
-  const handleConfirm = () => {
-    setStep(3);
-  };
-
-  const handleAuthorize = () => {
-    if (authMethod === "pin" && pin.length !== 6) {
-      toast.error("Please enter 6-digit PIN");
-      return;
-    }
-    setTimeout(() => {
-      setStep("success");
-    }, 800);
-  };
-
-  const handleDone = () => {
-    onBack();
-  };
-
-  const handleViewReceipt = () => {
-    const tx: TransactionDetail = {
-      id: `TX${Date.now()}`,
-      merchant: selectedPayee?.name || "Unknown",
-      icon: "send",
-      amount: parseFloat(amount),
-      type: "debit",
-      status: "completed",
-      category: "Transfer",
-      sourceAccount: "HDFC Savings",
-      sourceMask: "4921",
-      dateTime: new Date().toLocaleString("en-IN", {
-        day: "numeric",
-        month: "short",
-        year: "numeric",
-        hour: "numeric",
-        minute: "2-digit",
-        hour12: true,
-      }),
-      reference: `TXN${Math.random().toString(36).substring(2, 11).toUpperCase()}`,
-      method: "UPI / Bank transfer",
-    };
-    onViewReceipt?.(tx);
+  const authorize = () => {
+    if (usePin && pin.length !== 6) return toast.error("Enter your 6-digit PIN");
+    setTimeout(() => setStep("success"), 600);
   };
 
   if (step === "success") {
     return (
       <SuccessScreen
-        title="Transfer complete"
-        subtitle={`Sent to ${selectedPayee?.name} ${selectedPayee?.handle}`}
-        amount={parseFloat(amount)}
-        referenceId={`TXN${Math.random().toString(36).substring(2, 11).toUpperCase()}`}
-        onDone={handleDone}
-        onSecondary={handleViewReceipt}
+        title="Money sent"
+        subtitle={`to ${payee?.name}`}
+        amount={amt}
+        referenceId={reference}
+        onDone={onBack}
         secondaryLabel="View receipt"
+        onSecondary={() =>
+          onViewReceipt?.({
+            id: reference,
+            merchant: payee?.name ?? "—",
+            icon: "send",
+            amount: amt,
+            type: "debit",
+            status: "completed",
+            category: "Transfer",
+            sourceAccount: "HDFC Savings",
+            sourceMask: "4921",
+            dateTime: new Date().toLocaleString("en-IN", { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit", hour12: true }),
+            reference,
+            method: "UPI",
+          })
+        }
       />
     );
   }
 
-  if (step === 3) {
+  if (step === "auth") {
     return (
-      <div className="relative size-full bg-surface-2 flex flex-col">
-        <div className="h-[44px]" />
-
-        <div className="flex-1 flex flex-col items-center justify-center px-6">
-          <div
-            className="w-20 h-20 rounded-full bg-vault-teal/10 flex items-center justify-center mb-6"
+      <Screen>
+        <ScreenHeader onBack={() => setStep("review")} />
+        <div className="flex-1 flex flex-col items-center justify-center px-6 text-center">
+          <span
+            className="flex items-center justify-center mb-6"
+            style={{ width: 72, height: 72, borderRadius: "var(--rounded-full)", background: "var(--surface-strong)" }}
           >
-            <Icon name="lock" size={36} className="text-vault-teal" strokeWidth={1.8} />
-          </div>
+            <Icon name={usePin ? "lock" : "fingerprint"} size={30} strokeWidth={1.7} />
+          </span>
 
-          <h2 className="text-center mb-2">Confirm it's you</h2>
-          <p
-            className="text-ink-500 text-center mb-8"
-            style={{ fontSize: "var(--text-body)", lineHeight: "var(--leading-body)" }}
-          >
-            Authenticate to authorize this ₹{parseFloat(amount).toLocaleString("en-IN")} transfer
+          <h2 className="mb-2">Confirm it&rsquo;s you</h2>
+          <p className="mb-8" style={{ color: "var(--body)" }}>
+            Authorise {inr(amt)} to {payee?.name}
           </p>
 
-          {authMethod === "biometric" ? (
-            <>
-              <button
-                onClick={handleAuthorize}
-                className="w-full bg-vault-teal text-white flex items-center justify-center gap-3 mb-4 active:scale-[0.98] transition-transform"
+          {usePin ? (
+            <div className="w-full">
+              <input
+                type="password"
+                inputMode="numeric"
+                maxLength={6}
+                value={pin}
+                onChange={(e) => setPin(e.target.value.replace(/\D/g, ""))}
+                placeholder="······"
+                aria-label="6-digit PIN"
+                className="w-full text-center tnum outline-none transition-[border-color]"
                 style={{
-                  borderRadius: "var(--radius-lg)",
-                  fontSize: "var(--text-button)",
-                  lineHeight: "var(--leading-button)",
-                  fontWeight: 600,
-                  minHeight: "64px",
+                  border: "1px solid var(--hairline)",
+                  borderRadius: "var(--rounded-sm)",
+                  minHeight: 56,
+                  fontSize: "var(--text-display-lg)",
+                  letterSpacing: "0.5em",
+                  textIndent: "0.5em",
                 }}
-              >
-                <Icon name="fingerprint" size={28} className="text-white" strokeWidth={1.8} />
-                Use Face ID / Fingerprint
-              </button>
-
-              <button
-                onClick={() => setAuthMethod("pin")}
-                className="text-vault-teal"
-                style={{
-                  fontSize: "var(--text-body)",
-                  lineHeight: "var(--leading-body)",
-                  fontWeight: 600,
-                }}
-              >
-                Use PIN instead
-              </button>
-            </>
-          ) : (
-            <>
-              <div className="w-full space-y-4 mb-6">
-                <input
-                  type="password"
-                  inputMode="numeric"
-                  maxLength={6}
-                  value={pin}
-                  onChange={(e) => setPin(e.target.value.replace(/\D/g, ""))}
-                  placeholder="Enter 6-digit PIN"
-                  className="w-full bg-input-background border border-border text-trust-navy placeholder:text-ink-500 text-center money"
-                  style={{
-                    borderRadius: "var(--radius-md)",
-                    padding: "var(--space-4)",
-                    fontSize: "var(--text-h3)",
-                    lineHeight: "var(--leading-h3)",
-                    minHeight: "64px",
-                    letterSpacing: "0.25em",
-                  }}
-                />
+              />
+              <div className="mt-4">
+                <Button onClick={authorize}>Confirm</Button>
               </div>
-
-              <button
-                onClick={handleAuthorize}
-                className="w-full bg-vault-teal text-white active:scale-[0.98] transition-transform mb-4"
-                style={{
-                  borderRadius: "var(--radius-pill)",
-                  fontSize: "var(--text-button)",
-                  lineHeight: "var(--leading-button)",
-                  fontWeight: 600,
-                  minHeight: "52px",
-                }}
-              >
-                Confirm
-              </button>
-
-              <button
-                onClick={() => {
-                  setAuthMethod("biometric");
-                  setPin("");
-                }}
-                className="text-vault-teal"
-                style={{
-                  fontSize: "var(--text-body)",
-                  lineHeight: "var(--leading-body)",
-                  fontWeight: 600,
-                }}
-              >
-                Use biometric instead
-              </button>
-            </>
+              <div className="mt-3">
+                <Button variant="tertiary" onClick={() => { setUsePin(false); setPin(""); }}>Use Face ID instead</Button>
+              </div>
+            </div>
+          ) : (
+            <div className="w-full">
+              <Button icon="fingerprint" onClick={authorize}>Use Face ID</Button>
+              <div className="mt-3">
+                <Button variant="tertiary" onClick={() => setUsePin(true)}>Use PIN instead</Button>
+              </div>
+            </div>
           )}
 
-          <div className="flex items-center gap-2 mt-8">
-            <Icon name="shield" size={16} className="text-ink-500" />
-            <p
-              className="text-ink-500"
-              style={{ fontSize: "var(--text-label)", lineHeight: "var(--leading-label)" }}
-            >
-              Secured by SAGE · 256-bit encryption
-            </p>
-          </div>
+          <p className="flex items-center gap-2 mt-10" style={{ fontSize: "var(--text-body-sm)", color: "var(--muted)" }}>
+            <Icon name="lock" size={14} strokeWidth={2} />
+            Secured by SAGE
+          </p>
         </div>
-      </div>
+      </Screen>
     );
   }
 
-  if (step === 2) {
+  if (step === "review") {
     return (
-      <div className="relative size-full bg-surface-2 flex flex-col">
-        <div className="h-[44px]" />
-
-        <div className="px-6 pt-2">
-          <h2>Review transfer</h2>
-        </div>
-
-        <div className="flex-1 px-6 pt-6 pb-6 overflow-y-auto">
-          <div
-            className="p-6 bg-trust-navy shadow-[0_2px_12px_rgba(11,31,51,0.16)] mb-6"
-            style={{ borderRadius: "var(--radius-lg)" }}
-          >
-            <p
-              className="money text-white text-center mb-6"
-              style={{
-                fontSize: "var(--text-money)",
-                lineHeight: "var(--leading-money)",
-                fontWeight: 600,
-                letterSpacing: "-0.01em",
-              }}
-            >
-              ₹{parseFloat(amount).toLocaleString("en-IN")}
-            </p>
-
-            <div className="space-y-4">
-              <div className="flex justify-between items-start pb-4 border-b border-white/10">
-                <label className="text-on-navy">TO</label>
-                <div className="text-right">
-                  <p
-                    className="text-white"
-                    style={{
-                      fontSize: "var(--text-body)",
-                      lineHeight: "var(--leading-body)",
-                      fontWeight: 600,
-                    }}
-                  >
-                    {selectedPayee?.name}
-                  </p>
-                  <p
-                    className="text-on-navy"
-                    style={{ fontSize: "var(--text-label)", lineHeight: "var(--leading-label)" }}
-                  >
-                    {selectedPayee?.handle}
-                  </p>
-                </div>
-              </div>
-
-              <div className="flex justify-between items-start pb-4 border-b border-white/10">
-                <label className="text-on-navy">FROM</label>
-                <p
-                  className="text-white"
-                  style={{
-                    fontSize: "var(--text-body)",
-                    lineHeight: "var(--leading-body)",
-                    fontWeight: 600,
-                  }}
-                >
-                  {sourceAccount}
+      <Screen>
+        <ScreenHeader title="Review" onBack={() => setStep("amount")} />
+        <ScreenBody hasTabBar={false}>
+          {/* Reservation-card pattern: price on top, breakdown beneath. */}
+          <Card>
+            <div className="flex items-center gap-3 pb-4" style={{ borderBottom: "1px solid var(--hairline)" }}>
+              <Avatar initials={payee?.initials ?? ""} size={48} />
+              <div className="min-w-0">
+                <p style={{ fontSize: "var(--text-title-md)", fontWeight: 600 }} className="truncate">
+                  {payee?.name}
+                </p>
+                <p style={{ fontSize: "var(--text-body-sm)", color: "var(--muted)" }} className="truncate">
+                  {payee?.handle}
                 </p>
               </div>
-
-              <div className="flex justify-between items-start pb-4 border-b border-white/10">
-                <label className="text-on-navy">FEE</label>
-                <p
-                  className="text-white"
-                  style={{
-                    fontSize: "var(--text-body)",
-                    lineHeight: "var(--leading-body)",
-                    fontWeight: 600,
-                  }}
-                >
-                  ₹{fee} · Free
-                </p>
-              </div>
-
-              <div className="flex justify-between items-start pb-4 border-b border-white/10">
-                <label className="text-on-navy">ARRIVES</label>
-                <p
-                  className="text-white"
-                  style={{
-                    fontSize: "var(--text-body)",
-                    lineHeight: "var(--leading-body)",
-                    fontWeight: 600,
-                  }}
-                >
-                  Instantly
-                </p>
-              </div>
-
-              {note && (
-                <div className="flex justify-between items-start">
-                  <label className="text-on-navy">NOTE</label>
-                  <p
-                    className="text-white text-right max-w-[60%]"
-                    style={{
-                      fontSize: "var(--text-body)",
-                      lineHeight: "var(--leading-body)",
-                      fontWeight: 500,
-                    }}
-                  >
-                    {note}
-                  </p>
-                </div>
-              )}
             </div>
+
+            <div className="pt-4 space-y-3">
+              {[
+                { k: "Amount", v: inr(amt) },
+                { k: "From", v: SOURCE.label },
+                { k: "Fee", v: "Free" },
+                { k: "Arrives", v: "Instantly" },
+                ...(note ? [{ k: "Note", v: note }] : []),
+              ].map((r) => (
+                <div key={r.k} className="flex items-baseline justify-between gap-4">
+                  <span style={{ fontSize: "var(--text-body-md)", color: "var(--body)" }}>{r.k}</span>
+                  <span
+                    className="text-right truncate tnum"
+                    style={{ fontSize: "var(--text-body-md)", fontWeight: 500 }}
+                  >
+                    {r.v}
+                  </span>
+                </div>
+              ))}
+
+              <div className="pt-3" style={{ borderTop: "1px solid var(--hairline)" }}>
+                <div className="flex items-baseline justify-between gap-4">
+                  <span style={{ fontSize: "var(--text-title-md)", fontWeight: 600 }}>Total</span>
+                  <span className="tnum" style={{ fontSize: "var(--text-display-sm)", fontWeight: 700 }}>
+                    {inr(amt)}
+                  </span>
+                </div>
+              </div>
+            </div>
+          </Card>
+
+          <p className="mt-5" style={{ fontSize: "var(--text-body-sm)", lineHeight: "var(--lh-body-sm)", color: "var(--muted)" }}>
+            Transfers can&rsquo;t be reversed. Check the name and handle before you send.
+          </p>
+        </ScreenBody>
+
+        <div className="shrink-0 px-6 pb-6 pt-3" style={{ borderTop: "1px solid var(--hairline)" }}>
+          <Button onClick={() => setStep("auth")}>Confirm and send</Button>
+        </div>
+      </Screen>
+    );
+  }
+
+  if (step === "amount") {
+    return (
+      <Screen>
+        <ScreenHeader title="Amount" onBack={() => setStep("payee")} />
+        <ScreenBody hasTabBar={false}>
+          <Row
+            avatar={<Avatar initials={payee?.initials ?? ""} size={40} />}
+            title={payee?.name ?? ""}
+            subtitle={payee?.handle}
+            trailing={
+              <button
+                onClick={() => setStep("payee")}
+                className="shrink-0 underline"
+                style={{ fontSize: "var(--text-link)", fontWeight: 500, minHeight: 44 }}
+              >
+                Change
+              </button>
+            }
+            last
+          />
+
+          <div className="flex items-center justify-center gap-1 mt-10">
+            <span className="tnum" style={{ fontSize: 34, fontWeight: 500, color: "var(--muted)" }}>
+              ₹
+            </span>
+            <input
+              value={amount}
+              onChange={(e) => {
+                const v = e.target.value.replace(/[^\d.]/g, "");
+                if (v.split(".").length <= 2) setAmount(v);
+              }}
+              inputMode="decimal"
+              placeholder="0"
+              aria-label="Amount"
+              autoFocus
+              className="tnum bg-transparent border-none outline-none text-center"
+              style={{
+                fontSize: "var(--text-rating-display)",
+                lineHeight: "var(--lh-rating-display)",
+                letterSpacing: "var(--ls-rating-display)",
+                fontWeight: 700,
+                width: `${Math.max(1, amount.length || 1)}ch`,
+                maxWidth: "100%",
+              }}
+            />
           </div>
 
-          <div
-            className="flex items-start gap-3 p-4 border border-border bg-surface-1 mb-6"
-            style={{ borderRadius: "var(--radius-md)" }}
-          >
-            <Icon name="shield" size={18} className="text-vault-teal mt-[2px]" />
-            <p
-              className="text-trust-navy"
-              style={{ fontSize: "var(--text-body)", lineHeight: "var(--leading-body)" }}
-            >
-              Double-check details — transfers can't be reversed
-            </p>
+          <p className="text-center mt-3" style={{ fontSize: "var(--text-body-sm)", color: "var(--muted)" }}>
+            {SOURCE.label} · {inr(SOURCE.balance)} available
+          </p>
+
+          <div className="flex gap-2 justify-center flex-wrap mt-6">
+            {QUICK.map((q) => (
+              <PillButton key={q} tone="outline" onClick={() => setAmount(String(q))}>
+                {q >= 1000 ? `₹${q / 1000}k` : `₹${q}`}
+              </PillButton>
+            ))}
           </div>
-        </div>
 
-        <div className="px-6 pb-6 space-y-3">
-          <button
-            onClick={handleConfirm}
-            className="w-full bg-vault-teal text-white active:scale-[0.98] transition-transform"
-            style={{
-              borderRadius: "var(--radius-pill)",
-              fontSize: "var(--text-button)",
-              lineHeight: "var(--leading-button)",
-              fontWeight: 600,
-              minHeight: "52px",
-            }}
-          >
-            Confirm & send
-          </button>
+          <Rule className="my-7" />
 
-          <button
-            onClick={() => setStep(1)}
-            className="w-full border border-border text-trust-navy active:scale-[0.98] transition-transform"
-            style={{
-              borderRadius: "var(--radius-pill)",
-              fontSize: "var(--text-button)",
-              lineHeight: "var(--leading-button)",
-              fontWeight: 600,
-              minHeight: "52px",
-            }}
-          >
-            Back
-          </button>
+          <Field label="Note (optional)" value={note} onChange={setNote} placeholder="Dinner, rent, etc." />
+        </ScreenBody>
+
+        <div className="shrink-0 px-6 pb-6 pt-3" style={{ borderTop: "1px solid var(--hairline)" }}>
+          <Button onClick={toReview} disabled={amt <= 0}>
+            Review
+          </Button>
         </div>
-      </div>
+      </Screen>
     );
   }
 
   return (
-    <div className="relative size-full bg-surface-2 flex flex-col">
-      <div className="h-[44px]" />
-
-      <div className="px-6 pt-2 flex items-center gap-3 mb-4">
-        <button
-          onClick={onBack}
-          className="w-11 h-11 rounded-full bg-surface-1 border border-border flex items-center justify-center text-trust-navy active:scale-95 transition-transform"
-          aria-label="Back"
-        >
-          <Icon name="arrow-left" size={20} strokeWidth={2} />
-        </button>
-        <h2>Send money</h2>
-      </div>
-
-      <div className="flex-1 px-6 pb-6 overflow-y-auto">
-        <label className="text-ink-500 mb-3 block">TO</label>
-
-        <div className="space-y-2 mb-6">
-          {SAVED_PAYEES.map((payee) => (
-            <button
-              key={payee.id}
-              onClick={() => setSelectedPayee(payee)}
-              className={`w-full text-left flex items-center gap-3 p-3 border ${
-                selectedPayee?.id === payee.id
-                  ? "border-vault-teal bg-teal-100/30"
-                  : "border-border bg-card"
-              } active:scale-[0.99] transition-transform`}
-              style={{ borderRadius: "var(--radius-md)", minHeight: "64px" }}
-            >
-              <div
-                className={`w-11 h-11 rounded-full flex items-center justify-center ${
-                  selectedPayee?.id === payee.id
-                    ? "bg-vault-teal text-white"
-                    : "bg-surface-2 text-trust-navy"
-                }`}
-                style={{ fontSize: "var(--text-body)", fontWeight: 600 }}
-              >
-                {payee.initials}
-              </div>
-              <div className="flex-1">
-                <p
-                  className="text-trust-navy"
-                  style={{
-                    fontSize: "var(--text-body)",
-                    lineHeight: "var(--leading-body)",
-                    fontWeight: 600,
-                  }}
-                >
-                  {payee.name}
-                </p>
-                <p
-                  className="text-ink-500 money"
-                  style={{ fontSize: "var(--text-label)", lineHeight: "var(--leading-label)" }}
-                >
-                  {payee.handle}
-                </p>
-              </div>
-            </button>
-          ))}
-
-          <button
-            onClick={() => toast("Add new payee feature coming soon")}
-            className="w-full text-left flex items-center gap-3 p-3 border border-dashed border-vault-teal/30 bg-teal-100/20 active:scale-[0.99] transition-transform"
-            style={{ borderRadius: "var(--radius-md)", minHeight: "64px" }}
-          >
-            <div className="w-11 h-11 rounded-full bg-vault-teal/10 flex items-center justify-center text-vault-teal">
-              <Icon name="plus" size={20} strokeWidth={2} />
-            </div>
-            <p
-              className="text-vault-teal"
-              style={{
-                fontSize: "var(--text-body)",
-                lineHeight: "var(--leading-body)",
-                fontWeight: 600,
-              }}
-            >
-              Add new payee
-            </p>
-          </button>
-        </div>
-
-        <label className="text-ink-500 mb-3 block">AMOUNT</label>
-
-        <div className="text-center mb-4">
-          <div className="inline-flex items-baseline gap-1">
+    <Screen>
+      <ScreenHeader title="Send money" onBack={onBack} />
+      <ScreenBody hasTabBar={false}>
+        <Card onClick={() => toast("Scan a UPI QR")} ariaLabel="Scan a QR code">
+          <div className="flex items-center gap-4">
             <span
-              className="money text-ink-500"
-              style={{
-                fontSize: "var(--text-h2)",
-                lineHeight: "var(--leading-h2)",
-                fontWeight: 500,
-              }}
+              className="flex items-center justify-center shrink-0"
+              style={{ width: 48, height: 48, borderRadius: "var(--rounded-full)", background: "var(--primary)", color: "var(--on-primary)" }}
             >
-              ₹
+              <Icon name="qr" size={22} strokeWidth={2} />
             </span>
-            <input
-              type="text"
-              inputMode="decimal"
-              value={amount}
-              onChange={(e) => {
-                const val = e.target.value.replace(/[^\d.]/g, "");
-                if (val.split(".").length <= 2) {
-                  setAmount(val);
-                }
-              }}
-              placeholder="0"
-              className="money text-trust-navy bg-transparent border-none outline-none text-center"
-              style={{
-                fontSize: "var(--text-money)",
-                lineHeight: "var(--leading-money)",
-                fontWeight: 600,
-                letterSpacing: "-0.01em",
-                width: `${Math.max(2, amount.length || 1)}ch`,
-              }}
-            />
+            <span className="flex-1 min-w-0">
+              <span className="block" style={{ fontSize: "var(--text-title-md)", fontWeight: 600 }}>
+                Scan a QR code
+              </span>
+              <span className="block" style={{ fontSize: "var(--text-body-sm)", color: "var(--muted)" }}>
+                Pay any UPI merchant
+              </span>
+            </span>
+            <Icon name="chevron-right" size={18} strokeWidth={2} />
           </div>
-        </div>
+        </Card>
 
-        <p
-          className="text-ink-500 text-center mb-6"
-          style={{ fontSize: "var(--text-label)", lineHeight: "var(--leading-label)" }}
-        >
-          From {sourceAccount} · ₹{sourceBalance.toLocaleString("en-IN")}
-        </p>
+        <Rule className="my-7" />
 
-        <label className="text-ink-500 mb-3 block">NOTE (OPTIONAL)</label>
+        <SectionTitle className="mb-1">Recent</SectionTitle>
+        {SAVED_PAYEES.map((p, i) => (
+          <Row
+            key={p.id}
+            avatar={<Avatar initials={p.initials} size={40} />}
+            title={p.name}
+            subtitle={p.handle}
+            onClick={() => { setPayee(p); setStep("amount"); }}
+            trailing={<Icon name="chevron-right" size={18} strokeWidth={2} />}
+            last={i === SAVED_PAYEES.length - 1}
+          />
+        ))}
 
-        <textarea
-          value={note}
-          onChange={(e) => setNote(e.target.value)}
-          placeholder="Add a note for this transfer"
-          className="w-full bg-input-background border border-border text-trust-navy placeholder:text-ink-500 resize-none"
-          style={{
-            borderRadius: "var(--radius-md)",
-            padding: "var(--space-3)",
-            fontSize: "var(--text-body)",
-            lineHeight: "var(--leading-body)",
-            minHeight: "88px",
-          }}
-        />
-      </div>
+        <Rule className="my-7" />
 
-      <div className="px-6 pb-6">
-        <button
-          onClick={handleReview}
-          className="w-full bg-vault-teal text-white active:scale-[0.98] transition-transform"
-          style={{
-            borderRadius: "var(--radius-pill)",
-            fontSize: "var(--text-button)",
-            lineHeight: "var(--leading-button)",
-            fontWeight: 600,
-            minHeight: "52px",
-          }}
-        >
-          Review transfer
-        </button>
-      </div>
-    </div>
+        <Button variant="secondary" icon="plus" onClick={() => toast("Add a new payee")}>
+          New payee
+        </Button>
+      </ScreenBody>
+    </Screen>
   );
 }

@@ -1,188 +1,172 @@
 @custom-variant dark (&:is(.dark *));
 
 :root {
-  /* ---------- Vault Finance · Brand palette ---------- */
-  --vault-teal: #0E6E63;        /* Primary */
-  --vault-teal-hover: #0a5a51;
-  --teal-400: #3FAE9F;
-  --teal-200: #9FD3CB;
-  --teal-100: #D6EDE9;
-  --trust-navy: #0B1F33;        /* Headings / dark surfaces */
-  --navy-700: #13314F;
+  /* ============================================================
+     SAGE — Revolut design system, adapted to a mobile app.
 
-  /* Semantic */
-  --gain: #1B9E63;              /* credit / positive */
-  --loss: #C24A3C;              /* debit / negative */
-  --warn: #C68A2E;              /* pending */
-  --info: #2C6FB5;
+     DESIGN.md is Revolut's marketing WEB canvas (136px heroes, plan
+     grids, full-bleed bands). This app is a 393×852 phone. We carry the
+     LANGUAGE, not the web layout:
+       · true-black canvas (#000000, never near-black) — the storytelling
+         mode, dominant in-app
+       · white-pill-on-black as the primary CTA; cobalt violet scarce,
+         reserved for the featured/brand stamp only
+       · Inter Tight display (Aeonik substitute), Inter body +0.24px
+       · pill buttons, 20px cards, NO shadows, NO gradients — depth via
+         canvas + surface-luminance (#000 → #16181A)
+     Every text value verified on black + on the elevated card (see
+     scratchpad/revolut.mjs). Cobalt #494fdf fails AA as text (3.47) so it
+     is surface-only, exactly as the spec mandates.
+     ============================================================ */
 
-  /* Neutrals */
-  --ink-900: #101820;           /* primary text */
-  --ink-500: #65717E;           /* muted text */
-  --surface-2: #F5F8FA;         /* app background */
-  --surface-1: #FFFFFF;         /* cards */
+  /* ---------- Brand (cobalt violet — scarce) ---------- */
+  --primary: #494FDF;            /* surface only: white-on-cobalt 6.06:1 */
+  --primary-bright: #6E73F5;     /* cobalt as text/link on dark: 5.43:1 */
+  --primary-active: #3A40C4;
+  --primary-disabled: #2A2C50;
+  --primary-wash: rgba(73, 79, 223, 0.18);
+  --on-primary: #FFFFFF;
 
-  /* ---------- Typography ---------- */
-  --font-sans: 'Plus Jakarta Sans', ui-sans-serif, system-ui, -apple-system, sans-serif;
-  --font-mono: 'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, monospace;
+  /* ---------- Canvas & surface (two dark steps only) ---------- */
+  --canvas: #000000;             /* true black storytelling canvas */
+  --surface-elevated: #16181A;   /* cards, sheets, inputs — the luminance lift */
+  --surface-deep: #0A0A0A;       /* inset within dark */
+  --surface-soft: #101214;       /* soft fills */
+  --surface-strong: #202327;     /* icon plates, avatars */
+  --canvas-light: #FFFFFF;       /* white catalogue mode (rare, e.g. success flip) */
 
-  --font-size: 16px;
-  --font-weight-normal: 400;
-  --font-weight-medium: 500;
-  --font-weight-semibold: 600;
-  --font-weight-bold: 700;
-  --font-weight-extrabold: 800;
+  /* ---------- Hairlines ---------- */
+  --hairline: rgba(255, 255, 255, 0.12);
+  --hairline-soft: rgba(255, 255, 255, 0.08);
+  --border-strong: rgba(255, 255, 255, 0.18);
 
-  /* Type scale — accessibility-first (16px base, 1.5 body / 1.3 headings).
-     No primary content < 16px, no secondary content < 13px. */
-  --text-display: 34px;     --leading-display: 44px;
-  --text-h1: 28px;          --leading-h1: 36px;
-  --text-h2: 22px;          --leading-h2: 29px;
-  --text-h3: 19px;          --leading-h3: 25px;
-  --text-money: 30px;       --leading-money: 36px;
-  --text-body-lg: 17px;     --leading-body-lg: 26px;
-  --text-body: 16px;        --leading-body: 24px;
-  --text-label: 13px;       --leading-label: 18px;
-  --text-caption: 13px;     --leading-caption: 18px;
-  --text-button: 16px;      --leading-button: 22px;
+  /* ---------- Text (on dark) ---------- */
+  --ink: #FFFFFF;                /* primary — 21:1 */
+  --body: #EDEDEF;              /* long-form — 17.9:1 */
+  --muted: #A2A9B0;            /* secondary — 8.84:1 */
+  --muted-soft: #8D969E;       /* tertiary/metadata — 6.99:1 */
+  --faint: #C9C9CD;
 
-  /* ---------- Spacing (4-pt grid) ---------- */
-  --space-1: 4px;
-  --space-2: 8px;
-  --space-3: 12px;
-  --space-4: 16px;
-  --space-6: 24px;
-  --space-8: 32px;
-  --space-12: 48px;
-  --space-16: 64px;
+  /* ---------- Semantic ---------- */
+  --credit: #34D399;            /* positive — 10.9:1 on black */
+  --error: #FF6B75;             /* danger — 7.6:1 on black */
+  --link: #6C9BEC;
+
+  /* ---------- Scrim ---------- */
+  --scrim: rgba(0, 0, 0, 0.7);
+
+  /* ---------- Type ----------
+     Aeonik → Inter Tight (display), Inter (body). */
+  --font-sans: 'Inter', -apple-system, system-ui, 'Helvetica Neue', sans-serif;
+  --font-display: 'Inter Tight', 'Inter', -apple-system, system-ui, sans-serif;
+
+  /* Display sizes: weight 500-700, lineHeight 1.0, tight negative tracking
+     that scales with size. Clamped down from web (136px) to phone. */
+  --text-rating-display: 76px;  --lh-rating-display: 1.0;   --ls-rating-display: -2.3px;  /* hero balance */
+  --text-display-xl: 44px;      --lh-display-xl: 1.0;       --ls-display-xl: -1.1px;       /* screen title */
+  --text-display-lg: 34px;      --lh-display-lg: 1.05;      --ls-display-lg: -0.7px;
+  --text-display-md: 28px;      --lh-display-md: 1.1;       --ls-display-md: -0.5px;
+  --text-display-sm: 22px;      --lh-display-sm: 1.18;      --ls-display-sm: -0.4px;
+  --text-title-md: 17px;        --lh-title-md: 1.35;                                        /* heading-sm-ish */
+  --text-title-sm: 16px;        --lh-title-sm: 1.4;
+  --text-body-md: 16px;         --lh-body-md: 1.5;          --ls-body-md: 0.24px;           /* Inter 400 +0.24 */
+  --text-body-sm: 14px;         --lh-body-sm: 1.43;
+  --text-caption: 13px;         --lh-caption: 1.4;
+  --text-caption-sm: 12px;      --lh-caption-sm: 1.35;
+  --text-badge: 12px;           --lh-badge: 1.2;
+  --text-micro-label: 12px;     --lh-micro-label: 1.3;
+  --text-uppercase-tag: 11px;   --lh-uppercase-tag: 1.2;    --ls-uppercase-tag: 0.4px;
+  --text-button-md: 16px;       --lh-button-md: 1.5;        --ls-button-md: 0.24px;
+  --text-button-sm: 14px;       --lh-button-sm: 1.43;
+  --text-link: 16px;            --lh-link: 1.5;
+  --text-nav-link: 11px;        --lh-nav-link: 1.2;
+
+  /* ---------- Spacing (4pt) ---------- */
+  --space-xxs: 4px;  --space-xs: 6px;   --space-sm: 8px;    --space-md: 14px;
+  --space-base: 16px; --space-lg: 20px; --space-xl: 24px;   --space-xxl: 32px;
+  --space-section: 44px;
 
   /* ---------- Radius ---------- */
-  --radius-sm: 8px;
-  --radius-md: 14px;
-  --radius-lg: 22px;
-  --radius-pill: 9999px;
-  --radius: var(--radius-md);
+  --rounded-sm: 8px;             /* tags, chips */
+  --rounded-md: 12px;            /* inputs, download tiles */
+  --rounded-lg: 20px;            /* feature + plan cards */
+  --rounded-xl: 28px;            /* product mockup containers */
+  --rounded-full: 9999px;        /* buttons, pills, badges */
 
-  /* ---------- Semantic tokens (shadcn-style) ---------- */
-  --background: var(--surface-2);
-  --foreground: var(--ink-900);
+  /* ---------- Elevation ----------
+     Revolut has NO drop-shadow language. Depth = canvas + surface
+     luminance shift only. Kept as a no-op for legacy references. */
+  --shadow-float: none;
 
-  --card: var(--surface-1);
-  --card-foreground: var(--ink-900);
+  /* ---------- shadcn bridge ---------- */
+  --background: var(--canvas);
+  --foreground: var(--ink);
+  --card: var(--surface-elevated);
+  --card-foreground: var(--ink);
+  --popover: var(--surface-elevated);
+  --popover-foreground: var(--ink);
+  --primary-foreground: var(--on-primary);
+  --secondary: var(--surface-strong);
+  --secondary-foreground: var(--ink);
+  --muted-foreground: var(--muted);
+  --accent: var(--surface-strong);
+  --accent-foreground: var(--ink);
+  --destructive: var(--error);
+  --destructive-foreground: #000000;
+  --border: var(--hairline);
+  --input: var(--hairline);
+  --input-background: var(--surface-elevated);
+  --switch-background: #2A2E33;
+  --ring: var(--primary-bright);
+  --radius: var(--rounded-lg);
 
-  --popover: var(--surface-1);
-  --popover-foreground: var(--ink-900);
-
-  --primary: var(--vault-teal);
-  --primary-foreground: #ffffff;
-
-  --secondary: var(--teal-100);
-  --secondary-foreground: var(--vault-teal);
-
-  --muted: var(--surface-2);
-  --muted-foreground: var(--ink-500);
-
-  --accent: var(--teal-100);
-  --accent-foreground: var(--vault-teal);
-
-  --destructive: var(--loss);
-  --destructive-foreground: #ffffff;
-
-  --success: var(--gain);
-  --success-foreground: #ffffff;
-  --warning: var(--warn);
-  --warning-foreground: #ffffff;
-
-  --border: rgba(11, 31, 51, 0.08);
-  --input: transparent;
-  --input-background: var(--surface-2);
-  --switch-background: #cbced4;
-
-  --ring: var(--vault-teal);
-
-  --chart-1: var(--vault-teal);
-  --chart-2: var(--teal-400);
-  --chart-3: var(--navy-700);
-  --chart-4: var(--warn);
-  --chart-5: var(--info);
-
-  --sidebar: var(--surface-1);
-  --sidebar-foreground: var(--ink-900);
-  --sidebar-primary: var(--vault-teal);
-  --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: var(--teal-100);
-  --sidebar-accent-foreground: var(--vault-teal);
-  --sidebar-border: var(--border);
-  --sidebar-ring: var(--vault-teal);
-}
-
-.dark {
-  --background: var(--trust-navy);
-  --foreground: #ffffff;
-  --card: var(--navy-700);
-  --card-foreground: #ffffff;
-  --popover: var(--navy-700);
-  --popover-foreground: #ffffff;
-  --primary: var(--teal-400);
-  --primary-foreground: var(--trust-navy);
-  --secondary: var(--navy-700);
-  --secondary-foreground: var(--teal-200);
-  --muted: var(--navy-700);
-  --muted-foreground: #9FB0C3;
-  --accent: var(--navy-700);
-  --accent-foreground: var(--teal-200);
-  --destructive: var(--loss);
-  --destructive-foreground: #ffffff;
-  --border: rgba(255, 255, 255, 0.08);
-  --input: var(--navy-700);
-  --ring: var(--teal-400);
+  --chart-1: #FFFFFF;
+  --chart-2: var(--primary);
+  --chart-3: var(--credit);
+  --chart-4: #E6A23C;
+  --chart-5: #E61E7B;
 }
 
 @theme inline {
   --font-family-sans: var(--font-sans);
-  --font-family-mono: var(--font-mono);
+  --font-family-display: var(--font-display);
+
+  --color-canvas: var(--canvas);
+  --color-canvas-light: var(--canvas-light);
+  --color-surface-elevated: var(--surface-elevated);
+  --color-surface-deep: var(--surface-deep);
+  --color-surface-soft: var(--surface-soft);
+  --color-surface-strong: var(--surface-strong);
+
+  --color-primary: var(--primary);
+  --color-primary-bright: var(--primary-bright);
+  --color-primary-active: var(--primary-active);
+  --color-primary-wash: var(--primary-wash);
+  --color-on-primary: var(--on-primary);
+
+  --color-hairline: var(--hairline);
+  --color-hairline-soft: var(--hairline-soft);
+  --color-border-strong: var(--border-strong);
+
+  --color-ink: var(--ink);
+  --color-body: var(--body);
+  --color-muted: var(--muted);
+  --color-muted-soft: var(--muted-soft);
+  --color-faint: var(--faint);
+
+  --color-credit: var(--credit);
+  --color-error: var(--error);
+  --color-link: var(--link);
 
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
-  --color-card-foreground: var(--card-foreground);
-  --color-popover: var(--popover);
-  --color-popover-foreground: var(--popover-foreground);
-  --color-primary: var(--primary);
-  --color-primary-foreground: var(--primary-foreground);
-  --color-secondary: var(--secondary);
-  --color-secondary-foreground: var(--secondary-foreground);
-  --color-muted: var(--muted);
-  --color-muted-foreground: var(--muted-foreground);
-  --color-accent: var(--accent);
-  --color-accent-foreground: var(--accent-foreground);
-  --color-destructive: var(--destructive);
-  --color-destructive-foreground: var(--destructive-foreground);
-  --color-success: var(--success);
-  --color-success-foreground: var(--success-foreground);
-  --color-warning: var(--warning);
-  --color-warning-foreground: var(--warning-foreground);
   --color-border: var(--border);
-  --color-input: var(--input);
-  --color-input-background: var(--input-background);
-  --color-switch-background: var(--switch-background);
   --color-ring: var(--ring);
-
-  /* Brand color aliases for direct use */
-  --color-vault-teal: var(--vault-teal);
-  --color-trust-navy: var(--trust-navy);
-  --color-teal-100: var(--teal-100);
-  --color-teal-200: var(--teal-200);
-  --color-teal-400: var(--teal-400);
-  --color-navy-700: var(--navy-700);
-  --color-gain: var(--gain);
-  --color-loss: var(--loss);
-  --color-warn: var(--warn);
-  --color-info: var(--info);
-  --color-ink-900: var(--ink-900);
-  --color-ink-500: var(--ink-500);
-  --color-surface-1: var(--surface-1);
-  --color-surface-2: var(--surface-2);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-destructive: var(--destructive);
+  --color-switch-background: var(--switch-background);
+  --color-input-background: var(--input-background);
 
   --color-chart-1: var(--chart-1);
   --color-chart-2: var(--chart-2);
@@ -190,20 +174,11 @@
   --color-chart-4: var(--chart-4);
   --color-chart-5: var(--chart-5);
 
-  --radius-sm: var(--radius-sm);
-  --radius-md: var(--radius-md);
-  --radius-lg: var(--radius-lg);
-  --radius-xl: var(--radius-lg);
-  --radius-pill: var(--radius-pill);
-
-  --color-sidebar: var(--sidebar);
-  --color-sidebar-foreground: var(--sidebar-foreground);
-  --color-sidebar-primary: var(--sidebar-primary);
-  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-  --color-sidebar-accent: var(--sidebar-accent);
-  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-  --color-sidebar-border: var(--sidebar-border);
-  --color-sidebar-ring: var(--sidebar-ring);
+  --radius-sm: var(--rounded-sm);
+  --radius-md: var(--rounded-md);
+  --radius-lg: var(--rounded-lg);
+  --radius-xl: var(--rounded-xl);
+  --radius-full: var(--rounded-full);
 }
 
 @layer base {
@@ -212,123 +187,49 @@
   }
 
   html {
-    font-size: var(--font-size);
+    font-size: 16px;
     font-family: var(--font-sans);
+    -webkit-text-size-adjust: 100%;
   }
 
   body {
-    @apply bg-background text-foreground;
+    background: var(--canvas);
+    color: var(--ink);
     font-family: var(--font-sans);
-    font-weight: var(--font-weight-normal);
+    font-weight: 400;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
 
-  /* Money & tabular numeric data — IBM Plex Mono */
-  .font-mono,
-  .tabular-nums,
-  [data-money],
-  .money {
-    font-family: var(--font-mono);
+  .tnum {
     font-variant-numeric: tabular-nums;
     font-feature-settings: 'tnum' 1;
   }
 
-  /**
-   * Default typography — Vault Finance type scale.
-   * Tailwind utility classes still override these.
-   */
+  /* Display type — Inter Tight, weight 500, tight negative tracking. */
+  h1 { font-family: var(--font-display); font-size: var(--text-display-xl); line-height: var(--lh-display-xl); letter-spacing: var(--ls-display-xl); font-weight: 600; color: var(--ink); }
+  h2 { font-family: var(--font-display); font-size: var(--text-display-lg); line-height: var(--lh-display-lg); letter-spacing: var(--ls-display-lg); font-weight: 600; color: var(--ink); }
+  h3 { font-family: var(--font-display); font-size: var(--text-display-md); line-height: var(--lh-display-md); letter-spacing: var(--ls-display-md); font-weight: 600; color: var(--ink); }
+  h4 { font-family: var(--font-display); font-size: var(--text-display-sm); line-height: var(--lh-display-sm); letter-spacing: var(--ls-display-sm); font-weight: 600; color: var(--ink); }
+  p  { font-size: var(--text-body-md); line-height: var(--lh-body-md); letter-spacing: var(--ls-body-md); color: var(--ink); }
 
-  h1 {
-    font-family: var(--font-sans);
-    font-size: var(--text-h1);
-    line-height: var(--leading-h1);
-    font-weight: var(--font-weight-semibold);
-    color: var(--trust-navy);
-    letter-spacing: -0.01em;
-  }
+  button { font-family: var(--font-sans); font-weight: 600; }
+  input, textarea, select { font-family: var(--font-sans); font-size: var(--text-body-md); color: var(--ink); }
 
-  h2 {
-    font-family: var(--font-sans);
-    font-size: var(--text-h2);
-    line-height: var(--leading-h2);
-    font-weight: var(--font-weight-semibold);
-    color: var(--trust-navy);
-    letter-spacing: -0.005em;
+  .scrollbar-hide { -ms-overflow-style: none; scrollbar-width: none; }
+  .scrollbar-hide::-webkit-scrollbar { display: none; }
+
+  :where(button, a, input, textarea, select, [tabindex]):focus-visible {
+    outline: 2px solid var(--primary-bright);
+    outline-offset: 2px;
+    border-radius: 6px;
   }
 
-  h3 {
-    font-family: var(--font-sans);
-    font-size: var(--text-h3);
-    line-height: var(--leading-h3);
-    font-weight: var(--font-weight-semibold);
-    color: var(--trust-navy);
-  }
+  @keyframes fadeIn { from { opacity: 0 } to { opacity: 1 } }
+  @keyframes sheetUp { from { transform: translateY(100%) } to { transform: translateY(0) } }
+  @keyframes riseIn { from { opacity: 0; transform: translateY(8px) } to { opacity: 1; transform: translateY(0) } }
 
-  h4 {
-    font-family: var(--font-sans);
-    font-size: var(--text-body-lg);
-    line-height: var(--leading-body-lg);
-    font-weight: var(--font-weight-semibold);
-    color: var(--trust-navy);
-  }
-
-  p {
-    font-family: var(--font-sans);
-    font-size: var(--text-body);
-    line-height: var(--leading-body);
-    font-weight: var(--font-weight-normal);
-    color: var(--ink-900);
-  }
-
-  label {
-    font-family: var(--font-sans);
-    font-size: var(--text-label);
-    line-height: var(--leading-label);
-    font-weight: var(--font-weight-semibold);
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-    color: var(--ink-500);
-  }
-
-  button {
-    font-family: var(--font-sans);
-    font-size: var(--text-button);
-    line-height: var(--leading-button);
-    font-weight: var(--font-weight-semibold);
-    letter-spacing: 0.01em;
-  }
-
-  input,
-  textarea,
-  select {
-    font-family: var(--font-sans);
-    font-size: var(--text-body);
-    line-height: var(--leading-body);
-    font-weight: var(--font-weight-normal);
-    color: var(--ink-900);
-  }
-
-  small {
-    font-size: var(--text-caption);
-    line-height: var(--leading-caption);
-    color: var(--ink-500);
-  }
-
-  /* Secondary text on dark/navy surfaces — WCAG AA on Trust Navy. */
-  .text-on-navy {
-    color: var(--teal-200);
-  }
-  .text-on-navy-strong {
-    color: #ffffff;
-  }
-
-  /* Hide scrollbar while maintaining scroll functionality */
-  .scrollbar-hide {
-    -ms-overflow-style: none;
-    scrollbar-width: none;
-  }
-  .scrollbar-hide::-webkit-scrollbar {
-    display: none;
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
   }
 }
